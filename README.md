@@ -82,6 +82,7 @@ postgres:
     POSTGRES_DB: metadata
   volumes:
     - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    - postgres_data:/var/lib/postgresql/data
   ports:
     - "5432:5432"
 ```
@@ -107,7 +108,8 @@ CREATE TABLE IF NOT EXISTS documents (
 
 ```yaml
 minio:
-  image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z  # minio/minio is no longer published on Docker Hub
+  image: datascientest/minio:latest  # same image as the MinIO course
+  platform: linux/amd64
   command: server /data --console-address ":9001"
   environment:
     MINIO_ROOT_USER: minioadmin
@@ -120,19 +122,20 @@ minio:
 ```
 
 * The backend should create/use a bucket (e.g., `documents`) for file uploads.
+* Declare `postgres_data` and `minio_data` in the existing top-level `volumes:` block of `docker-compose.yml`.
 
 ---
 
 ### 4.3 Backend Environment Variables
 
-Add to `docker-compose.yml`:
+Add to the `environment:` list of the `backend` service in `docker-compose.yml`:
 
 ```yaml
-POSTGRES_URI: postgresql://ragops:ragops@postgres:5432/metadata
-MINIO_ENDPOINT: http://minio:9000
-MINIO_ACCESS_KEY: minioadmin
-MINIO_SECRET_KEY: minioadmin
-MINIO_BUCKET: documents
+- POSTGRES_URI=postgresql://ragops:ragops@postgres:5432/metadata
+- MINIO_ENDPOINT=minio:9000  # host:port, without http://: the minio SDK rejects a URL
+- MINIO_ACCESS_KEY=minioadmin
+- MINIO_SECRET_KEY=minioadmin
+- MINIO_BUCKET=documents
 ```
 
 ---
